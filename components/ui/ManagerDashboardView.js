@@ -322,8 +322,11 @@ function RecentOrdersTable({ orders = [] }) {
           </tr>
         </thead>
         <tbody>
-          {orders.slice(0, 5).map((order) => (
-            <tr key={`${order.poNumber}-${order.updatedAt}`} className="border-t border-slate-200 align-top">
+          {orders.slice(0, 5).map((order, index) => (
+            <tr
+              key={`${order.id || order.poNumber || "order"}-${order.updatedAt || "unknown"}-${index}`}
+              className="border-t border-slate-200 align-top"
+            >
               <td className="px-4 py-3">
                 <div className="font-semibold text-slate-950">{order.poNumber || "-"}</div>
                 <ExpandableText text={order.customerName} />

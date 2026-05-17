@@ -20,18 +20,6 @@ function Notice({ message, tone = "success" }) {
   return <div className={`border px-4 py-3 text-sm font-medium ${classes}`}>{message}</div>;
 }
 
-function renderWarehouseSignals(item) {
-  return (
-    <div className="flex flex-wrap gap-2">
-      {item.confirmedAt ? <ToneBadge tone="brand">ฝ่ายขายยืนยันแล้ว</ToneBadge> : null}
-      {item.preparedAt || item.readyForRouteAt ? <ToneBadge tone="warning">คลังเตรียมเสร็จแล้ว</ToneBadge> : null}
-      {item.assignedDriverId ? <ToneBadge tone="success">มอบหมายคนขับแล้ว</ToneBadge> : null}
-      {item.routeStartedAt ? <ToneBadge tone="success">เริ่มวิ่งงานแล้ว</ToneBadge> : null}
-      {!item.confirmedAt && !item.preparedAt && !item.assignedDriverId ? <ToneBadge>รอขั้นตอนก่อนหน้า</ToneBadge> : null}
-    </div>
-  );
-}
-
 function getWarehouseActionState(item, currentUser) {
   const status = getOperationalStatus(item);
   const role = currentUser?.role;
@@ -217,17 +205,19 @@ export default function PoStatusPage() {
                     <th className="px-4 py-3 font-semibold">วันส่ง / ติดต่อ</th>
                     <th className="px-4 py-3 font-semibold">ที่อยู่จัดส่ง</th>
                     <th className="px-4 py-3 font-semibold">สถานะ</th>
-                    <th className="px-4 py-3 font-semibold">สัญญาณงาน</th>
                     <th className="px-4 py-3 font-semibold">งานของคลัง</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200">
-                  {items.map((item) => {
+                  {items.map((item, index) => {
                     const displayStatus = getOperationalStatus(item);
                     const actionState = getWarehouseActionState(item, currentUser);
 
                     return (
-                      <tr key={item.poNumber} className="align-top hover:bg-slate-50/70">
+                      <tr
+                        key={`${item.recordId || item.poNumber || item.id || "po-status"}-${item.updatedAt || "unknown"}-${index}`}
+                        className="align-top hover:bg-slate-50/70"
+                      >
                         <td className="px-4 py-4">
                           <div className="font-semibold text-slate-950">{item.poNumber}</div>
                         </td>
@@ -246,7 +236,6 @@ export default function PoStatusPage() {
                         <td className="px-4 py-4">
                           <StatusBadge status={displayStatus} />
                         </td>
-                        <td className="px-4 py-4">{renderWarehouseSignals(item)}</td>
                         <td className="px-4 py-4">
                           {actionState.kind === "action" ? (
                             <div className="space-y-2">

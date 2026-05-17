@@ -61,6 +61,85 @@ function Notice({ message, tone = "success" }) {
   return <div className={`border px-4 py-3 text-sm font-medium ${classes}`}>{message}</div>;
 }
 
+function PoDetailModal({ item, onClose }) {
+  if (!item) return null;
+
+  const products = Array.isArray(item.selectedProducts) ? item.selectedProducts : [];
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-950/50 px-4 py-8">
+      <div className="w-full max-w-4xl border border-slate-200 bg-white shadow-xl">
+        <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-5 py-4">
+          <div>
+            <div className="text-xs font-semibold uppercase tracking-[0.16em] text-brand-600">Purchase Order</div>
+            <div className="mt-1 text-2xl font-bold text-slate-950">{item.poNumber || "-"}</div>
+            <div className="mt-1 text-sm text-slate-500">{item.customerName || "-"}</div>
+          </div>
+          <button
+            type="button"
+            className="border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100"
+            onClick={onClose}
+          >
+            Close
+          </button>
+        </div>
+
+        <div className="grid gap-4 p-5 md:grid-cols-2">
+          <div className="border border-slate-200 p-4">
+            <div className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">Customer</div>
+            <div className="mt-2 font-semibold text-slate-950">{item.customerName || "-"}</div>
+            <div className="mt-1 text-sm text-slate-600">{item.contact || "-"}</div>
+          </div>
+          <div className="border border-slate-200 p-4">
+            <div className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">Delivery</div>
+            <div className="mt-2 text-sm text-slate-600">{item.deliveryDate ? formatDate(item.deliveryDate) : "-"}</div>
+            <div className="mt-1 text-sm text-slate-600">{item.deliveryTimeSlot || "-"}</div>
+          </div>
+          <div className="border border-slate-200 p-4 md:col-span-2">
+            <div className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">Address</div>
+            <div className="mt-2 whitespace-pre-line text-sm leading-6 text-slate-700">{item.address || "-"}</div>
+          </div>
+        </div>
+
+        <div className="px-5 pb-5">
+          <div className="overflow-x-auto border border-slate-200">
+            <table className="min-w-full text-left text-sm">
+              <thead className="bg-slate-50 text-slate-600">
+                <tr>
+                  <th className="px-3 py-2 font-semibold">#</th>
+                  <th className="px-3 py-2 font-semibold">Code</th>
+                  <th className="px-3 py-2 font-semibold">Product</th>
+                  <th className="px-3 py-2 font-semibold">Qty</th>
+                  <th className="px-3 py-2 font-semibold">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {products.length ? (
+                  products.map((product, index) => (
+                    <tr key={`${product.id || product.code || index}-${index}`} className="border-t border-slate-200">
+                      <td className="px-3 py-2">{index + 1}</td>
+                      <td className="px-3 py-2 font-semibold text-slate-900">{product.code || "-"}</td>
+                      <td className="px-3 py-2">{product.name || "-"}</td>
+                      <td className="px-3 py-2">{Number(product.quantity || 0).toFixed(1)}</td>
+                      <td className="px-3 py-2">{formatCurrency(Number(product.price || 0) * Number(product.quantity || 0))}</td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td className="px-3 py-4 text-slate-500" colSpan={5}>
+                      {item.items || "No product lines saved for this PO."}
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function buildHistoryRoadItemKey(item = {}) {
   const routeKey = String(item.routeMetric?.routeKey || item.deliveryDate || item.poNumber || "").trim();
   const historyId = String(item.historySnapshot?.historyId || item.poNumber || "").trim();
@@ -83,6 +162,7 @@ export default function SendHistoryPage() {
   const [selectedDate, setSelectedDate] = useState("ALL");
   const [notice, setNotice] = useState({ message: "", tone: "success" });
   const [busyPoNumber, setBusyPoNumber] = useState("");
+  const [selectedPo, setSelectedPo] = useState(null);
   const [roadDistanceState, setRoadDistanceState] = useState({
     groupSummaries: {},
     routeSummaries: {},
@@ -264,6 +344,7 @@ export default function SendHistoryPage() {
       description="เก็บ snapshot ของรอบส่งที่ปิดงานแล้ว พร้อมผลลัพธ์สุดท้าย เวลา คนขับ ระยะทางคาดการณ์ ระยะทางวิ่งจริง และรองรับการบันทึกคืนสินค้าจากรายการที่เคยส่งสำเร็จ"
     >
       <div className="space-y-6">
+        <PoDetailModal item={selectedPo} onClose={() => setSelectedPo(null)} />
         {notice.message ? <Notice message={notice.message} tone={notice.tone} /> : null}
         <SectionCard
           title="ตัวกรองประวัติ"
@@ -487,6 +568,13 @@ export default function SendHistoryPage() {
                           <div className="flex min-w-[150px] flex-col gap-2">
                             <StatusBadge status={completedStatus} />
                             <ToneBadge>อยู่ในประวัติ</ToneBadge>
+                            <button
+                              type="button"
+                              className="border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                              onClick={() => setSelectedPo(item)}
+                            >
+                              ดู PO
+                            </button>
                             {canMarkReturned ? (
                               <button
                                 type="button"

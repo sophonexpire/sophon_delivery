@@ -479,7 +479,7 @@ export default function SendOrdersPage() {
 
                     return (
                       <tr
-                        key={row.poNumber}
+                        key={`${row.recordId || row.poNumber || row.id || "send-order"}-${row.updatedAt || "unknown"}-${index}`}
                         className={`border-b border-slate-200 align-top ${lockedByExecution ? "bg-slate-50/80" : "bg-white"} ${dropHighlight} ${isDropTarget ? "bg-brand-50/40" : ""}`}
                         onDragOver={(event) => handleDragOver(event, row)}
                         onDrop={(event) => handleDrop(event, row)}

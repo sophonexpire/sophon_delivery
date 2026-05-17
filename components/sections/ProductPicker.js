@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { useAppState } from "@/lib/app-state";
 import { formatCurrency } from "@/lib/format";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -33,11 +33,16 @@ export function ProductPicker({ context }) {
     searchProducts,
     addSelectedProduct,
     removeSelectedProduct,
+    refreshSelectedProductStock,
     setProductQuantity,
   } = useAppState();
 
   const results = context === "confirm" ? catalog.confirmResults : catalog.lineResults;
   const selected = context === "confirm" ? selectedProducts.confirm : selectedProducts.line;
+  const selectedProductKey = useMemo(
+    () => selected.map((product) => product.code || product.id).filter(Boolean).sort().join("|"),
+    [selected]
+  );
 
   const totals = useMemo(
     () =>
@@ -57,6 +62,20 @@ export function ProductPicker({ context }) {
     const result = await searchProducts(context, query);
     setMessage(result.ok ? "" : result.message);
   };
+
+  useEffect(() => {
+    if (!selectedProductKey || !refreshSelectedProductStock) return;
+
+    let active = true;
+    refreshSelectedProductStock(context).then((result) => {
+      if (!active || result?.ok) return;
+      setMessage(result.message || "ไม่สามารถอัปเดตสต็อกจากฐาน expire ได้");
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [context, selectedProductKey]);
 
   return (
     <div className="grid gap-5 xl:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">

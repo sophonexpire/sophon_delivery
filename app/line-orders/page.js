@@ -80,6 +80,8 @@ export default function LineOrdersPage() {
 
   const [notice, setNotice] = useState({ message: "", tone: "success" });
   const [form, setForm] = useState(createEmptyForm());
+  const [orderSearch, setOrderSearch] = useState("");
+  const [orderStatusFilter, setOrderStatusFilter] = useState("all");
 
   const nextPoNumber = useMemo(() => generatePoNumber(), [generatePoNumber]);
   const totals = useMemo(() => calculateSelectedTotals(selectedProducts.line), [selectedProducts.line]);
@@ -91,6 +93,38 @@ export default function LineOrdersPage() {
       }),
     [state.lineOrders]
   );
+  const visibleOrderStatuses = useMemo(
+    () => [...new Set(visibleOrders.map((order) => getOperationalStatus(order)).filter(Boolean))],
+    [visibleOrders]
+  );
+  const filteredOrders = useMemo(() => {
+    const needle = orderSearch.trim().toLowerCase();
+
+    return visibleOrders.filter((order) => {
+      const status = getOperationalStatus(order);
+      if (orderStatusFilter !== "all" && status !== orderStatusFilter) return false;
+      if (!needle) return true;
+
+      const productText = (order.selectedProducts || [])
+        .map((product) => [product.code, product.name].filter(Boolean).join(" "))
+        .join(" ");
+      const searchableText = [
+        order.poNumber,
+        order.customerName,
+        order.contact,
+        order.deliveryDate,
+        order.address,
+        order.items,
+        productText,
+        status,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+
+      return searchableText.includes(needle);
+    });
+  }, [orderSearch, orderStatusFilter, visibleOrders]);
   const validation = useMemo(
     () =>
       validateLineOrderDraft(
@@ -121,9 +155,9 @@ export default function LineOrdersPage() {
   };
 
   const handleEdit = (order) => {
-    const loaded = syncLineProductsFromPo(order.poNumber) || order;
+    const loaded = syncLineProductsFromPo(order) || order;
     setForm({
-      editingId: loaded.id || "",
+      editingId: loaded.recordId || loaded.id || loaded.poNumber || "",
       poNumber: loaded.poNumber || "",
       customerName: loaded.customerName || "",
       contact: loaded.contact || "",
@@ -324,8 +358,45 @@ export default function LineOrdersPage() {
         </SectionCard>
 
         <SectionCard title="รายการ PO ที่บันทึกแล้ว" description="แสดงเฉพาะ PO ที่ยังอยู่ใน workflow งานที่ปิดผลแล้วหรือเก็บเข้าประวัติจะไม่แสดงในหน้านี้">
+          <div className="mb-4 grid gap-3 lg:grid-cols-[minmax(0,1fr)_220px_auto]">
+            <input
+              type="search"
+              value={orderSearch}
+              onChange={(event) => setOrderSearch(event.target.value)}
+              placeholder="Search PO, customer, phone, address, product"
+              className="h-11"
+            />
+            <select
+              value={orderStatusFilter}
+              onChange={(event) => setOrderStatusFilter(event.target.value)}
+              className="h-11"
+            >
+              <option value="all">All statuses</option>
+              {visibleOrderStatuses.map((status) => (
+                <option key={status} value={status}>
+                  {status}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              className="h-11 border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-100"
+              onClick={() => {
+                setOrderSearch("");
+                setOrderStatusFilter("all");
+              }}
+            >
+              Clear
+            </button>
+          </div>
+          <div className="mb-3 text-sm text-slate-500">
+            Showing {filteredOrders.length} of {visibleOrders.length} open PO
+          </div>
+
           {!visibleOrders.length ? (
             <EmptyState text="ไม่มี PO ที่ยังเปิดอยู่ในหน้ารับออเดอร์" />
+          ) : !filteredOrders.length ? (
+            <EmptyState text="No PO matches the current search or filter" />
           ) : (
             <div className="overflow-x-auto border border-slate-200 bg-white">
               <table className="min-w-[1320px] text-left text-sm">
@@ -342,7 +413,7 @@ export default function LineOrdersPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {visibleOrders.map((order) => {
+                  {filteredOrders.map((order, index) => {
                     const orderTotals = calculateSelectedTotals(order.selectedProducts);
                     const operationalStatus = getOperationalStatus(order);
                     const canConfirm =
@@ -358,7 +429,10 @@ export default function LineOrdersPage() {
                         routeStartedAt: order.routeStartedAt,
                       });
                     return (
-                      <tr key={order.id} className="border-b border-slate-200 align-top">
+                      <tr
+                        key={`${order.recordId || order.poNumber || order.id || "line-order"}-${order.updatedAt || "unknown"}-${index}`}
+                        className="border-b border-slate-200 align-top"
+                      >
                         <td className="px-4 py-4 font-semibold text-slate-950">{order.poNumber}</td>
                         <td className="px-4 py-4 text-slate-700">{order.customerName || "-"}</td>
                         <td className="px-4 py-4 text-slate-700">{order.deliveryDate ? formatDate(order.deliveryDate) : "ยังไม่ระบุวันส่ง"}</td>

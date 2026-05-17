@@ -95,12 +95,6 @@ export default function DriverPage() {
     }
   }, [currentUser?.id, currentUser?.role, drivers, selectedDriverId]);
 
-  useEffect(() => {
-    if (!availableDates.length) return;
-    if (availableDates.includes(selectedDate)) return;
-    setSelectedDate(availableDates[0]);
-  }, [availableDates, selectedDate]);
-
   const rows = useMemo(
     () => buildDispatchRows(state.lineOrders, { driverId: effectiveDriverId, date: selectedDate }),
     [effectiveDriverId, selectedDate, state.lineOrders]
@@ -390,10 +384,15 @@ export default function DriverPage() {
 
             <div className="xl:col-span-2">
               <div className="mb-2 text-sm font-semibold text-slate-900">วันจัดส่ง</div>
-              <div className="border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-900">
-                {availableDates.length ? formatDate(selectedDate) : "ยังไม่มีวันจัดส่งสำหรับคนขับคนนี้"}
+              <input
+                type="date"
+                value={selectedDate}
+                onChange={(event) => setSelectedDate(event.target.value || getTodayKey())}
+                className="h-[60px] text-sm font-semibold text-slate-900"
+              />
+              <div className="mt-2 text-xs text-slate-500">
+                ค่าเริ่มต้นคือวันนี้ เลือกวันอื่นเพื่อดูรอบส่งของคนขับในวันนั้น
               </div>
-              <div className="mt-2 text-xs text-slate-500">หน้าคนขับเปลี่ยนวันจัดส่งไม่ได้ และจะอิงตามวันจากแผนจัดรถเสมอ</div>
             </div>
           </div>
 
