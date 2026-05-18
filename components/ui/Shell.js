@@ -13,7 +13,6 @@ const NAV_ITEMS = [
   ["/driver", "งานคนขับ"],
   ["/send-history", "ประวัติส่ง"],
   ["/return-history", "ประวัติการยกเลิก"],
-  ["/pricing", "ราคา"],
   ["/users", "จัดการพนักงาน"],
 ];
 
